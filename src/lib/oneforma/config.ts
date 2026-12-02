@@ -27,7 +27,22 @@ export const RECORDING_PROVIDER = 'client-app'
 
 const DEMO_KEY = 'atlas_demo_v1'
 
+/**
+ * Presentation link: ?demo=1 turns demo data on for this tab only (kept through in-app
+ * navigation in sessionStorage) and signs in as a demo admin (lib/auth/session.ts).
+ * ?demo=0 turns the link mode off. The account-menu switch below is unchanged.
+ */
+export const DEMO_LINK = ((): boolean => {
+  try {
+    const q = new URLSearchParams(window.location.search).get('demo')
+    if (q === '1') window.sessionStorage.setItem('atlas_demo_link', '1')
+    if (q === '0') window.sessionStorage.removeItem('atlas_demo_link')
+    return window.sessionStorage.getItem('atlas_demo_link') === '1'
+  } catch { return false }
+})()
+
 function readDemo(): boolean {
+  if (DEMO_LINK) return true
   try { return window.localStorage.getItem(DEMO_KEY) === 'on' } catch { return false }
 }
 
