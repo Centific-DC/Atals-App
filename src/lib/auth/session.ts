@@ -3,14 +3,24 @@
 // data, signing out also clears the cached bookings and participants, so no phone
 // number stays behind. (The outbox stays: sign-out waits until it is sent.)
 
-import { READ_URL, storageKey } from '../oneforma/config.ts'
+import { DEMO_LINK, READ_URL, storageKey } from '../oneforma/config.ts'
 import type { AuthSession } from './types.ts'
 
 const KEY = 'atlas_session_v1'
 /** Browser copies that may hold participant details; cleared on sign-out. */
 const PERSONAL_KEYS = ['atlas_schedule_v3', 'atlas_schedule_v4', 'atlas_of_cache_v2'].map(storageKey)
 
-let current: AuthSession | null = readSaved()
+// Presentation link (?demo=1): a demo admin, held in memory only, so the link opens
+// straight to the schedule and never replaces a real sign-in saved in this browser.
+const DEMO_SESSION: AuthSession | null = DEMO_LINK
+  ? {
+      token: 'demo',
+      expiresAt: new Date(Date.now() + 12 * 3600_000).toISOString(),
+      user: { email: 'demo.admin@example.com', displayName: 'Demo Admin', role: 'admin', shortName: 'Demo', mustChangePassword: false, certifiedAt: null },
+    } as AuthSession
+  : null
+
+let current: AuthSession | null = DEMO_SESSION ?? readSaved()
 
 function readSaved(): AuthSession | null {
   try {
@@ -29,6 +39,7 @@ export const getToken = (): string | null => getSession()?.token ?? null
 
 export function setSession(next: AuthSession | null): void {
   current = next
+  if (DEMO_LINK) return // demo link: memory only
   try {
     if (next) window.localStorage.setItem(KEY, JSON.stringify(next))
     else window.localStorage.removeItem(KEY)
